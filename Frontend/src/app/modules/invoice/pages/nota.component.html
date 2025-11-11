@@ -1,0 +1,160 @@
+<div class="flex flex-row max-h-screen space-x-1">
+  <!-- Bloco Cadastro + Lista de Itens -->
+  <div class="flex flex-1 bg-gray-50 p-6 border border-gray-200 rounded-sm space-x-6 max-h-[400px]">
+
+    <!-- Formulário da Nota -->
+    <div class="w-80 flex flex-col space-y-3 relative">
+      <h2 class="text-xl font-semibold text-gray-700 mb-2">Nova Nota Fiscal</h2>
+
+      <div *ngIf="formError()" class="text-red-600 mb-2 font-medium">{{ formError() }}</div>
+
+      <!-- Produto -->
+      <div class="relative product-dropdown-container">
+        <label class="block text-gray-600 mb-1 text-sm font-medium">Produto*</label>
+        <input
+          type="text"
+          [value]="productSearch()"
+          (focus)="onFocusProductInput()"
+          (input)="onInputProductSearch($event)"
+          placeholder="Pesquisar produto..."
+          class="w-full px-3 py-1.5 rounded-sm focus:outline-none focus:ring-1 border border-gray-300 transition"
+          [ngClass]="{'border-red-500 focus:ring-red-300': productError()}"
+        />
+        <div *ngIf="productError()" class="text-red-600 text-sm mt-1">{{ productError() }}</div>
+
+        <!-- Dropdown -->
+        <ul *ngIf="dropdownOpen() && filteredProducts().length > 0"
+            class="absolute z-10 w-full max-h-40 overflow-y-auto border border-gray-200 bg-white rounded-sm mt-1 shadow-sm text-sm">
+          <li class="flex justify-between px-3 py-1 bg-gray-100 text-gray-600 font-semibold border-b border-gray-200">
+            <span class="w-1/4">Código</span>
+            <span class="w-2/4">Descrição</span>
+            <span class="w-1/4 text-right">Saldo</span>
+          </li>
+          <li *ngFor="let p of filteredProducts()"
+              (click)="selectProduct(p)"
+              class="px-3 py-1 cursor-pointer hover:bg-blue-100 flex justify-between items-center">
+            <span class="w-1/4 text-gray-700">{{ p.codigo }}</span>
+            <span class="w-2/4 text-gray-600 truncate">{{ p.descricao }}</span>
+            <span class="w-1/4 text-right text-gray-800 font-medium">{{ p.saldo }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Quantidade -->
+      <div>
+        <label class="block text-gray-600 mb-1 text-sm font-medium">Quantidade*</label>
+        <input
+          type="number"
+          [(ngModel)]="selectedQuantity"
+          (input)="clearQuantityError()"
+          class="w-full px-3 py-1.5 rounded-sm focus:outline-none focus:ring-1 transition border border-gray-300"
+          [ngClass]="{'border-red-500 focus:ring-red-300': quantityError()}"
+          min="1"
+        />
+        <div *ngIf="quantityError()" class="text-red-600 text-sm mt-1">{{ quantityError() }}</div>
+      </div>
+
+      <div class="flex space-x-2">
+        <button (click)="addItem()" class="bg-gray-200 text-gray-800 px-4 py-1.5 rounded-sm hover:bg-gray-300 transition flex-1">
+          Adicionar Item à NF
+        </button>
+      </div>
+    </div>
+
+    <!-- Lista de Itens -->
+    <div class="flex-1 border border-gray-200 rounded-sm bg-white flex flex-col relative">
+      <div class="border-b border-gray-200">
+        <h3 class="text-lg font-medium text-gray-700 p-3">Itens da Nota Fiscal</h3>
+        <div *ngIf="itemError()" class="text-red-600 mb-2 font-medium px-3">{{ itemError() }}</div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-100 sticky top-0">
+            <tr>
+              <th class="px-3 py-2 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">Código</th>
+              <th class="px-3 py-2 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">Descrição</th>
+              <th class="px-3 py-2 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">Qtd</th>
+              <th class="px-3 py-2 text-right text-sm font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr *ngFor="let item of itens(); let i = index">
+              <td class="px-3 py-2 text-gray-700">{{ item.codigoProduto }}</td>
+              <td class="px-3 py-2 text-gray-700">{{ item.descricaoProduto }}</td>
+              <td class="px-3 py-2 text-gray-700">{{ item.quantidade }}</td>
+              <td class="px-3 py-2 text-right">
+                <button (click)="removeItem(i)" class="bg-red-400 text-white px-2 py-1 rounded-sm hover:bg-red-500 transition">
+                  Remover
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Rodapé -->
+      <div class="p-3 border-t border-gray-200 bg-gray-50 flex flex-col space-y-2 sticky bottom-0">
+        <div class="flex flex-col">
+          <label class="block text-gray-600 text-sm font-medium mb-1">Numeração (opcional)</label>
+          <input type="text"
+                 [(ngModel)]="notaNumeracao"
+                 placeholder="Ex: NF000001"
+                 class="flex-1 px-3 py-1.5 border border-gray-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-blue-300 transition">
+        </div>
+        <button (click)="save()" [disabled]="loading()"
+                class="bg-gray-200 text-gray-800 px-4 py-1.5 rounded-sm hover:bg-gray-300 transition flex-1 disabled:opacity-50 disabled:cursor-not-allowed">
+          {{ loading() ? 'Processando...' : 'Cadastrar NF' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Notas Fiscais -->
+  <div class="flex-1 border border-gray-200 rounded-sm p-4 bg-gray-50 flex flex-col max-h-[400px]">
+    <h2 class="text-xl font-semibold text-gray-700 mb-2">Notas Fiscais Cadastradas</h2>
+    
+    <input
+      type="text"
+      [(ngModel)]="invoiceSearch"
+      placeholder="Pesquisar por numeração..."
+      class="w-full mb-3 px-3 py-1.5 border border-gray-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-blue-300 transition"
+    />
+      <div *ngIf="listError()" class="text-red-600 mb-2 font-medium">{{ listError() }}</div>
+
+    <div *ngIf="filteredInvoices().length === 0" class="text-gray-400 text-center py-6">
+      Nenhuma nota fiscal cadastrada.
+    </div>
+
+    <div *ngIf="filteredInvoices().length > 0"
+         class="overflow-y-auto border rounded-sm"
+         style="max-height: 400px;">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-100 sticky top-0 z-10">
+          <tr>
+            <th class="px-3 py-2 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">Numeração</th>
+            <th class="px-3 py-2 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-3 py-2 text-right text-sm font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+          <tr *ngFor="let nota of filteredInvoices()">
+            <td class="px-3 py-2 text-gray-700">{{ nota.numeracao }}</td>
+            <td class="px-3 py-2 text-gray-700">{{ nota.status }}</td>
+            <td class="px-3 py-2 text-right space-x-2">
+              <button (click)="print(nota)"
+                      [disabled]="nota.status !== 'Aberta'"
+                      class="bg-green-400 text-white px-3 py-1 rounded-sm hover:bg-green-500 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                Imprimir / Dar Baixa
+              </button>
+              <button (click)="view(nota)"
+                      class="bg-gray-300 text-gray-800 px-3 py-1 rounded-sm hover:bg-gray-400 transition">
+                Visualizar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
